@@ -1,20 +1,19 @@
+CC ?= cc
+CFLAGS ?= -O2 -Wall
+PKGS = x11 xrender xext vterm
+FONT ?= /usr/share/fonts/Adwaita/AdwaitaMono-Regular.ttf
 
-TARGET = termtix
+all: termtix
 
-CC = gcc
+font.inc: fontgen.c $(FONT) Makefile
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(shell pkg-config --cflags freetype2) $< -o .fontgen $(shell pkg-config --libs freetype2)
+	./.fontgen "$(FONT)" > $@.tmp && mv $@.tmp $@
+	rm -f .fontgen
 
-CFLAGS = -O2 -Wall $(shell pkg-config --cflags gtk+-3.0 vte-2.91)
-
-LIBS = $(shell pkg-config --libs gtk+-3.0 vte-2.91)
-
-SRCS = main.c terminal.c terminal.h config.c config.h
-
-all: $(TARGET)
-
-$(TARGET): $(SRCS)
-	$(CC) $(CFLAGS) $(SRCS) -o $(TARGET) $(LIBS)
+termtix: main.c font.inc
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(shell pkg-config --cflags $(PKGS)) $< $(LDFLAGS) -o $@ $(shell pkg-config --libs $(PKGS)) -lutil $(LDLIBS)
 
 clean:
-	rm -f $(TARGET)
+	rm -f termtix .fontgen font.inc font.inc.tmp
 
 .PHONY: all clean
